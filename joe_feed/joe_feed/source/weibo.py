@@ -11,10 +11,24 @@ usa_embassy_cn = [
 follow_sim = [
     ["6629766915", "Zweig_yesterday"], # Zweig Died in Yesterday's World
     ["6629766915", "li_snore"],        # Li Snore
+    ["1880927244", "weiphone_wb"],     # WeiPhone
+    ["5872636712", "water_mount_wb"],  # water_mount_wb
+
+]
+
+star_sim = [
+    ["1712335175", "shiga_lam_wb"],    # Shiga Lam
+    ["1745697950", "roxanne_tong_wb"], # Roxanne Tong
+]
+
+friends_sim = [
+    ["2462706131","luo_da"],
+    ["2311317345","luo_wang"],
+
 ]
 
 # 
-follow   = list( map(lambda i: [f"{head}{i[0]}", i[1], cfg.wxsl, lang.zhs, tsl.n], follow_sim) )
+follow   = list( map(lambda i: [f"{head}{i[0]}", i[1], cfg.weibo, lang.zhs, tsl.n], follow_sim) )
 
 
 # ------------------------------------------------
