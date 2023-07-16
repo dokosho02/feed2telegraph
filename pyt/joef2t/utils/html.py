@@ -1,8 +1,6 @@
 from bs4 import BeautifulSoup
 import pprint
 
-
-
 # remove all attributes except some tags(only saving ['href','src'] attr)
 def removeAttrExceptHrefSrc(str2process):
     whitelist = ['a','img']
