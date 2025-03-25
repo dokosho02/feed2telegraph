@@ -13,97 +13,97 @@ jobs:
         working-directory: .
 
     steps:
-    # 1. Check out the repository
-    - name: Checkout repository
-      uses: actions/checkout@v4
+      # 1. Check out the repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    # 2. Set absolute path variables (key fix)
-    - name: Set workspace paths
-      id: set_paths
-      run: |
-        DATA_DIR="data"
-        HISTORY_FILE="$DATA_DIR/rss_updates.json"
-        echo "DATA_DIR=$DATA_DIR" >> $GITHUB_ENV
-        echo "HISTORY_FILE=$HISTORY_FILE" >> $GITHUB_ENV
-        mkdir -p "$DATA_DIR"
-        echo "Data directory created: $DATA_DIR"
-        echo "History file path: $HISTORY_FILE"
+      # 2. Set absolute path variables (key fix)
+      - name: Set workspace paths
+        id: set_paths
+        run: |
+          DATA_DIR="data"
+          HISTORY_FILE="$DATA_DIR/rss_updates.json"
+          echo "DATA_DIR=$DATA_DIR" >> $GITHUB_ENV
+          echo "HISTORY_FILE=$HISTORY_FILE" >> $GITHUB_ENV
+          mkdir -p "$DATA_DIR"
+          echo "Data directory created: $DATA_DIR"
+          echo "History file path: $HISTORY_FILE"
 
-    # 3. Download history (fail silently)
-    - name: Download history artifact
-      continue-on-error: true
-      uses: actions/download-artifact@v4
-      with:
-        name: rss-history
-        path: ${{ env.DATA_DIR }}
+      # 3. Download history (fail silently)
+      - name: Download history artifact
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: rss-history
+          path: ${{ env.DATA_DIR }}
 
-    # 4. Initialize the history file
-    - name: Initialize history file
-      run: |
-        if [ ! -f "$HISTORY_FILE" ]; then
-          echo '{}' > "$HISTORY_FILE"
-          echo "Initialized an empty history file"
-        else
-          echo "Using the existing history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
-        fi
+      # 4. Initialize the history file
+      - name: Initialize history file
+        run: |
+          if [ ! -f "$HISTORY_FILE" ]; then
+            echo '{}' > "$HISTORY_FILE"
+            echo "Initialized an empty history file"
+          else
+            echo "Using the existing history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
+          fi
 
-    # 5. Set up the Python environment
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.11"
+      # 5. Set up the Python environment
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
- # 3. Install uv (globally)
-    - name: Install uv globally
-      run: pip install --user uv
+      # 3. Install uv (globally)
+      - name: Install uv globally
+        run: pip install --user uv
 
-    # 4. Create and activate the virtual environment
-    - name: Create virtual environment
-      run: |
-        python -m uv venv .venv
-        echo "VIRTUAL_ENV=$PWD/.venv" >> $GITHUB_ENV
-        echo "$PWD/.venv/bin" >> $GITHUB_PATH
+      # 4. Create and activate the virtual environment
+      - name: Create virtual environment
+        run: |
+          python -m uv venv .venv
+          echo "VIRTUAL_ENV=$PWD/.venv" >> $GITHUB_ENV
+          echo "$PWD/.venv/bin" >> $GITHUB_PATH
 
-    # 4. Install dependencies
-    - name: Sync dependencies
-      run: |
-        uv sync
+      # 4. Install dependencies
+      - name: Sync dependencies
+        run: |
+          uv sync
 
-# 6. Verify the installation
-    - name: Check installed packages
-      run: |
-        pip list
-        python -c "import aiohttp; print(f'aiohttp version: {aiohttp.__version__}')"
+      # 6. Verify the installation
+      - name: Check installed packages
+        run: |
+          pip list
+          python -c "import aiohttp; print(f'aiohttp version: {aiohttp.__version__}')"
 
+      # 7. Run the main program (pass absolute paths)
+      - name: Run RSS Bot
+        env:
+          GITHUB_ACTIONS: "true" # mark the CI environment
+          HISTORY_FILE_PATH: ${{ env.HISTORY_FILE }}
+          RSS_URL: ${{ secrets.RSS_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
+        run: |
+          echo "Using history file path: $HISTORY_FILE_PATH"
+          python -m src.main
+          echo "Files after run:"
+          ls -la "$DATA_DIR"
 
-    # 7. Run the main program (pass absolute paths)
-    - name: Run RSS Bot
-      env:
-        GITHUB_ACTIONS: "true"  # mark the CI environment
-        HISTORY_FILE_PATH: ${{ env.HISTORY_FILE }}
-        RSS_URL: ${{ secrets.RSS_URL }}
-        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-        TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
-      run: |
-        echo "Using history file path: $HISTORY_FILE_PATH"
-        python -m src.main
-        echo "Files after run:"
-        ls -la "$DATA_DIR"
+      # 8. Verify and upload the artifact
+      - name: Verify and upload history
+        run: |
+          tree
+          if [ ! -f "$HISTORY_FILE" ]; then
+            echo "::error::History file was not created!"
+            exit 1
+          fi
+          echo "Uploading the history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
+        shell: bash
 
-    # 8. Verify and upload the artifact
-    - name: Verify and upload history
-      run: |
-        if [ ! -f "$HISTORY_FILE" ]; then
-          echo "::error::History file was not created!"
-          exit 1
-        fi
-        echo "Uploading the history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
-      shell: bash
-
-    - name: Upload history artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: rss-history
-        path: ${{ env.HISTORY_FILE }}
-        retention-days: 7
-        overwrite: true
+      - name: Upload history artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rss-history
+          path: ${{ env.HISTORY_FILE }}
+          retention-days: 7
+          overwrite: true
