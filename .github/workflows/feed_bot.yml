@@ -23,9 +23,7 @@ jobs:
       with:
         python-version: "3.11"
 
-    # 3. Install uv
-    - name: Install uv
-      run: pip install uv
+
 
     # 4. Create the data directory structure
     - name: Prepare data directory
@@ -51,10 +49,28 @@ jobs:
           echo "Using the existing history file"
         fi
 
+    # 3. Install uv (globally)
+    - name: Install uv globally
+      run: pip install --user uv
+
+    # 4. Create and activate the virtual environment
+    - name: Create virtual environment
+      run: |
+        python -m uv venv .venv
+        echo "VIRTUAL_ENV=$PWD/.venv" >> $GITHUB_ENV
+        echo "$PWD/.venv/bin" >> $GITHUB_PATH
+
     # 4. Install dependencies
     - name: Sync dependencies
       run: |
         uv sync
+
+# 6. Verify the installation
+    - name: Check installed packages
+      run: |
+        pip list
+        python -c "import aiohttp; print(f'aiohttp version: {aiohttp.__version__}')"
+
 
 # 8. Run the main program
     - name: Run RSS Bot
