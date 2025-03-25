@@ -1,0 +1,62 @@
+name: RSS to Telegram Bot
+
+on:
+  schedule:
+    - cron: "*/30 * * * *" # run every 30 minutes
+  workflow_dispatch: # allow manual runs
+
+jobs:
+  rss-bot:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./small # run all commands in the small directory
+
+    steps:
+      # 1. Check out the repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Set up the Python environment (using uv)
+      - name: Set up Python with uv
+        uses: astral-sh/uv-action@v1
+        with:
+          python-version: "3.11"
+
+      # 3. Restore the history file (if present)
+      - name: Download previous history
+        uses: actions/download-artifact@v4
+        with:
+          name: rss-history
+          path: ../data # store in the data folder at the repository root
+          if-no-files-found: warn # ignore missing files on first run
+
+      # 4. Install dependencies
+      - name: Sync dependencies
+        run: |
+          uv sync
+
+      # 5. Run the RSS bot
+      - name: Run RSS Bot
+        env:
+          RSS_URL: ${{ secrets.RSS_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
+        run: |
+          python -m src.main
+
+      # 6. Save the history file
+      - name: Upload history artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rss-history
+          path: ../data/rss_updates.json
+          retention-days: 7
+
+      # 7. Create the data directory automatically (avoid errors on first run)
+      - name: Ensure data directory exists
+        run: |
+          mkdir -p ../data
+          if [ ! -f ../data/rss_updates.json ]; then
+            echo '{}' > ../data/rss_updates.json
+          fi
