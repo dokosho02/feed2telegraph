@@ -19,11 +19,15 @@ jobs:
 
     # 2. Set absolute path variables (key fix)
     - name: Set workspace paths
+      id: set_paths
       run: |
-        echo "DATA_DIR=$GITHUB_WORKSPACE/data" >> $GITHUB_ENV
-        echo "HISTORY_FILE=$GITHUB_WORKSPACE/data/rss_updates.json" >> $GITHUB_ENV
+        DATA_DIR="$GITHUB_WORKSPACE/data"
+        HISTORY_FILE="$DATA_DIR/rss_updates.json"
+        echo "DATA_DIR=$DATA_DIR" >> $GITHUB_ENV
+        echo "HISTORY_FILE=$HISTORY_FILE" >> $GITHUB_ENV
         mkdir -p "$DATA_DIR"
         echo "Data directory created: $DATA_DIR"
+        echo "History file path: $HISTORY_FILE"
 
     # 3. Download history (fail silently)
     - name: Download history artifact
