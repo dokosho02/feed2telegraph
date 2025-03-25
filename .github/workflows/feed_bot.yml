@@ -25,13 +25,14 @@ jobs:
         # install uv (via pip)
       - name: Install uv
         run: pip install uv
+        
       # 3. Restore the history file (if present)
-      - name: Download previous history
+      - name: Download previous history (if exists)
+        continue-on-error: true  # key change: allow failures
         uses: actions/download-artifact@v4
         with:
           name: rss-history
-          path: ../data # store in the data folder at the repository root
-          if-no-files-found: warn # ignore missing files on first run
+          path: ../data
 
       # 4. Install dependencies
       - name: Sync dependencies
