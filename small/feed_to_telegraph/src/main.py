@@ -110,21 +110,7 @@ try:
 except Exception as e:
     print(f"Initialization failed: {e}", file=sys.stderr)
     sys.exit(1)
-
-# --- main logic class ---
-class RSS2Telegram:
-    def __init__(self):
-        # use the already loaded configuration
-        self.rss_url = CONFIG['rss_url']
-        self.bot_token = CONFIG['bot_token']
-        self.channel_id = CONFIG['channel_id']
-        
-        # initialize components
-        self.telegraph = TelegraphPoster(use_api=True)
-        self.telegraph.create_api_token("RSSBot")
-        self.bot = Bot(token=self.bot_token)
-        self.session = aiohttp.ClientSession()
-        self.history = self._load_history()
+    
 """
 # --- main logic class ---
 class RSS2Telegram:
@@ -150,6 +136,21 @@ class RSS2Telegram:
         self.session = aiohttp.ClientSession()
         self.history = self._load_history()
 """
+# --- main logic class ---
+class RSS2Telegram:
+    def __init__(self):
+        # use the already loaded configuration
+        self.rss_url = CONFIG['rss_url']
+        self.bot_token = CONFIG['bot_token']
+        self.channel_id = CONFIG['channel_id']
+        
+        # initialize components
+        self.telegraph = TelegraphPoster(use_api=True)
+        self.telegraph.create_api_token("RSSBot")
+        self.bot = Bot(token=self.bot_token)
+        self.session = aiohttp.ClientSession()
+        self.history = self._load_history()
+        
     def _load_history(self) -> Dict[str, dict]:
         """Load processing history"""
         try:
