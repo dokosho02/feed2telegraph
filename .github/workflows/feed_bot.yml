@@ -19,10 +19,12 @@ jobs:
 
       # 2. Set up the Python environment (using uv)
       - name: Set up Python with uv
-        uses: astral-sh/uv-action@v1
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
+        # install uv (via pip)
+      - name: Install uv
+        run: pip install uv
       # 3. Restore the history file (if present)
       - name: Download previous history
         uses: actions/download-artifact@v4
