@@ -16,10 +16,6 @@ jobs:
     # 1. Check out the repository (without the data directory)
     - name: Checkout code
       uses: actions/checkout@v4
-      with:
-        sparse-checkout: |
-          !data
-          small/feed_to_telegraph
 
     # 2. Set up the Python environment
     - name: Set up Python
