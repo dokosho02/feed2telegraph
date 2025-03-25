@@ -17,7 +17,7 @@ from tqdm import tqdm
 
 # --- smart path detection (works locally and in CI) ---
 def find_project_root() -> Path:
-    """Automatically locate the project root"""
+    # automatically locate the project root
     current = Path(__file__).absolute().parent
     max_depth = 10
     while max_depth > 0:
@@ -37,7 +37,7 @@ def find_project_root() -> Path:
 
 # --- config loader ---
 def load_config():
-    """Load configuration smartly (local uses .env, CI uses secrets)"""
+    # load configuration smartly (local uses .env, CI uses secrets)
     is_ci = os.getenv('GITHUB_ACTIONS') == 'true'
     config = {}
 
@@ -69,7 +69,7 @@ def load_config():
 # --- initialization ---
 try:
     PROJECT_ROOT = find_project_root()
-    // DATA_DIR = PROJECT_ROOT / "data"
+    # DATA_DIR = PROJECT_ROOT / "data"
     DATA_DIR = "." / "data"
     DATA_DIR.mkdir(exist_ok=True)
     HISTORY_FILE = DATA_DIR / "rss_updates.json"
@@ -80,31 +80,31 @@ except Exception as e:
     print(f"Initialization failed: {e}", file=sys.stderr)
     sys.exit(1)
 
-"""
-# --- main logic class ---
-class RSS2Telegram:
-    def __init__(self):
-        # load environment variables
-        from dotenv import load_dotenv
-        load_dotenv(PROJECT_ROOT / ".env")  # load from the root directory
 
-        # validate the required configuration
-        self.rss_url = os.getenv("RSS_URL")
-        self.bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
-        self.channel_id = os.getenv("TELEGRAM_CHANNEL")
-        if not all([self.rss_url, self.bot_token, self.channel_id]):
-            raise ValueError(
-                "Missing required environment variables! Please check:\n"
-                "RSS_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL"
-            )
+# // # --- main logic class ---
+# // class RSS2Telegram:
+# //     def __init__(self):
+# //         # load environment variables
+# //         from dotenv import load_dotenv
+# //         load_dotenv(PROJECT_ROOT / ".env")  # load from the root directory
 
-        # initialize components
-        self.telegraph = TelegraphPoster(use_api=True)
-        self.telegraph.create_api_token("RSSBot")
-        self.bot = Bot(token=self.bot_token)
-        self.session = aiohttp.ClientSession()
-        self.history = self._load_history()
-"""
+# //         # validate the required configuration
+# //         self.rss_url = os.getenv("RSS_URL")
+# //         self.bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
+# //         self.channel_id = os.getenv("TELEGRAM_CHANNEL")
+# //         if not all([self.rss_url, self.bot_token, self.channel_id]):
+# //             raise ValueError(
+# //                 "Missing required environment variables! Please check:\n"
+# //                 "RSS_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL"
+# //             )
+
+# //         # initialize components
+# //         self.telegraph = TelegraphPoster(use_api=True)
+# //         self.telegraph.create_api_token("RSSBot")
+# //         self.bot = Bot(token=self.bot_token)
+# //         self.session = aiohttp.ClientSession()
+# //         self.history = self._load_history()
+
 # --- main logic class ---
 class RSS2Telegram:
     def __init__(self):
