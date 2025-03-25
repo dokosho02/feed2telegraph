@@ -2,62 +2,54 @@ name: RSS to Telegram Bot
 
 on:
   schedule:
-    - cron: "*/30 * * * *" # run every 30 minutes
-  workflow_dispatch: # allow manual runs
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
 
 jobs:
   rss-bot:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./small/feed_to_telegraph # run all commands in the small directory
+        working-directory: ./small/feed_to_telegraph
 
     steps:
-    # 1. Check out the repository (without the data directory)
-    - name: Checkout code
+    # 1. Check out the repository
+    - name: Checkout repository
       uses: actions/checkout@v4
 
-
-# 2. Set working directory variables (key fix)
-    - name: Set workspace path
-      id: set-paths
+    # 2. Set absolute path variables (key fix)
+    - name: Set workspace paths
       run: |
-        echo "DATA_PATH=$GITHUB_WORKSPACE/data" >> $GITHUB_ENV
+        echo "DATA_DIR=$GITHUB_WORKSPACE/data" >> $GITHUB_ENV
         echo "HISTORY_FILE=$GITHUB_WORKSPACE/data/rss_updates.json" >> $GITHUB_ENV
+        mkdir -p "$DATA_DIR"
+        echo "Data directory created: $DATA_DIR"
 
-    # 2. Set up the Python environment
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: "3.11"
-
-
-
-    # 4. Create the data directory structure
-    - name: Prepare data directory
-      run: |
-        mkdir -p ../../../data
-        echo "Data directory ready: $(realpath ../../../data)"
-
-    # 5. Download history (fail silently)
+    # 3. Download history (fail silently)
     - name: Download history artifact
       continue-on-error: true
       uses: actions/download-artifact@v4
       with:
         name: rss-history
-        path: ../../../data
+        path: ${{ env.DATA_DIR }}
 
-    # 6. Initialize an empty history file (if missing)
+    # 4. Initialize the history file
     - name: Initialize history file
       run: |
-        if [ ! -f ../../../data/rss_updates.json ]; then
-          echo '{}' > ../../../data/rss_updates.json
+        if [ ! -f "$HISTORY_FILE" ]; then
+          echo '{}' > "$HISTORY_FILE"
           echo "Initialized an empty history file"
         else
-          echo "Using the existing history file"
+          echo "Using the existing history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
         fi
 
-    # 3. Install uv (globally)
+    # 5. Set up the Python environment
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+        
+ # 3. Install uv (globally)
     - name: Install uv globally
       run: pip install --user uv
 
@@ -80,21 +72,34 @@ jobs:
         python -c "import aiohttp; print(f'aiohttp version: {aiohttp.__version__}')"
 
 
-# 8. Run the main program
+    # 7. Run the main program (pass absolute paths)
     - name: Run RSS Bot
       env:
         GITHUB_ACTIONS: "true"  # mark the CI environment
+        HISTORY_FILE_PATH: ${{ env.HISTORY_FILE }}
         RSS_URL: ${{ secrets.RSS_URL }}
         TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
       run: |
+        echo "Using history file path: $HISTORY_FILE_PATH"
         python -m src.main
+        echo "Files after run:"
+        ls -la "$DATA_DIR"
 
-  # Upload history (using an absolute path)
+    # 8. Verify and upload the artifact
+    - name: Verify and upload history
+      run: |
+        if [ ! -f "$HISTORY_FILE" ]; then
+          echo "::error::History file was not created!"
+          exit 1
+        fi
+        echo "Uploading the history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
+      shell: bash
+
     - name: Upload history artifact
       uses: actions/upload-artifact@v4
       with:
         name: rss-history
-        path: ${{ env.HISTORY_FILE }}  # use an absolute path
+        path: ${{ env.HISTORY_FILE }}
         retention-days: 7
         overwrite: true
