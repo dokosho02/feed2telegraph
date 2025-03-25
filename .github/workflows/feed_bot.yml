@@ -75,6 +75,7 @@ jobs:
 # 8. Run the main program
     - name: Run RSS Bot
       env:
+        GITHUB_ACTIONS: "true"  # mark the CI environment
         RSS_URL: ${{ secrets.RSS_URL }}
         TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
