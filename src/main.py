@@ -14,40 +14,6 @@ from telegram import Bot
 from telegram.constants import ParseMode
 from tqdm import tqdm
 
-"""
-# --- smart path detection ---
-def find_project_root(marker: str = ".env") -> Path:
-    # automatically locate the project root (based on the .env file
-    current = Path(__file__).absolute().parent  # start from the current file location
-    max_depth = 10  # prevent infinite loops
-    while max_depth > 0:
-        if (current / marker).exists():
-            return current
-        if current.parent == current:  # reached the filesystem root
-            break
-        current = current.parent
-        max_depth -= 1
-    raise FileNotFoundError(
-        f"Could not locate the project root ({marker} file not found)\n"
-        "Please make sure:\n"
-        "1. The project root contains a .env file\n"
-        "2. Run from the project directory or one of its subdirectories"
-    )
-
-# --- initialize global paths ---
-try:
-    PROJECT_ROOT = find_project_root()
-    DATA_DIR = PROJECT_ROOT / "data"
-    DATA_DIR.mkdir(exist_ok=True)  # ensure the data directory exists
-    HISTORY_FILE = DATA_DIR / "rss_updates.json"
-except Exception as e:
-    print(f"Initialization failed: {e}", file=sys.stderr)
-    sys.exit(1)
-"""
-
-import os
-import sys
-from pathlib import Path
 
 # --- smart path detection (works locally and in CI) ---
 def find_project_root() -> Path:
@@ -62,11 +28,11 @@ def find_project_root() -> Path:
             break
         current = current.parent
         max_depth -= 1
-    
+
     # GitHub Actions environment fallback
     if 'GITHUB_WORKSPACE' in os.environ:
         return Path(os.environ['GITHUB_WORKSPACE'])
-    
+
     raise FileNotFoundError("Could not locate the project root")
 
 # --- config loader ---
@@ -74,7 +40,7 @@ def load_config():
     """Load configuration smartly (local uses .env, CI uses secrets)"""
     is_ci = os.getenv('GITHUB_ACTIONS') == 'true'
     config = {}
-    
+
     if not is_ci:
         # local development: load from .env
         from dotenv import load_dotenv
@@ -83,7 +49,7 @@ def load_config():
             load_dotenv(env_path)
         else:
             print("Local notice: .env file not found, trying environment variables")
-    
+
     # generic loading logic
     config.update({
         'rss_url': os.getenv("RSS_URL"),
@@ -91,19 +57,20 @@ def load_config():
         'channel_id': os.getenv("TELEGRAM_CHANNEL"),
         'is_ci': is_ci
     })
-    
+
     # validate the required configuration
     if not all(config.values()):
         missing = [k for k, v in config.items() if not v]
         raise ValueError(f"Missing configuration: {missing}\n"
                        "On GitHub Actions check the secrets, for local development check the .env file")
-    
+
     return config
 
 # --- initialization ---
 try:
     PROJECT_ROOT = find_project_root()
-    DATA_DIR = PROJECT_ROOT / "data"
+    // DATA_DIR = PROJECT_ROOT / "data"
+    DATA_DIR = "." / "data"
     DATA_DIR.mkdir(exist_ok=True)
     HISTORY_FILE = DATA_DIR / "rss_updates.json"
 
@@ -112,7 +79,7 @@ try:
 except Exception as e:
     print(f"Initialization failed: {e}", file=sys.stderr)
     sys.exit(1)
-    
+
 """
 # --- main logic class ---
 class RSS2Telegram:
@@ -145,14 +112,14 @@ class RSS2Telegram:
         self.rss_url = CONFIG['rss_url']
         self.bot_token = CONFIG['bot_token']
         self.channel_id = CONFIG['channel_id']
-        
+
         # initialize components
         self.telegraph = TelegraphPoster(use_api=True)
         self.telegraph.create_api_token("RSSBot")
         self.bot = Bot(token=self.bot_token)
         self.session = aiohttp.ClientSession()
         self.history = self._load_history()
-        
+
     def _load_history(self) -> Dict[str, dict]:
         """Load processing history"""
         try:
