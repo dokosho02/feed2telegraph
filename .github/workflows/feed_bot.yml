@@ -10,56 +10,70 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./small # run all commands in the small directory
+        working-directory: ./small/feed_to_telegraph # run all commands in the small directory
 
     steps:
-      # 1. Check out the repository
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    # 1. Check out the repository (without the data directory)
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        sparse-checkout: |
+          !data
+          small/feed_to_telegraph
 
-      # 2. Set up the Python environment (using uv)
-      - name: Set up Python with uv
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-        # install uv (via pip)
-      - name: Install uv
-        run: pip install uv
-        
-      # 3. Restore the history file (if present)
-      - name: Download previous history (if exists)
-        continue-on-error: true  # key change: allow failures
-        uses: actions/download-artifact@v4
-        with:
-          name: rss-history
-          path: ../data
+    # 2. Set up the Python environment
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
 
-      # 4. Install dependencies
-      - name: Sync dependencies
-        run: |
-          uv sync
+    # 3. Install uv
+    - name: Install uv
+      run: pip install uv
 
-      # 5. Run the RSS bot
-      - name: Run RSS Bot
-        env:
-          RSS_URL: ${{ secrets.RSS_URL }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
-        run: |
-          python -m src.main
+    # 4. Create the data directory structure
+    - name: Prepare data directory
+      run: |
+        mkdir -p ../../../data
+        echo "Data directory ready: $(realpath ../../../data)"
 
-      # 6. Save the history file
-      - name: Upload history artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: rss-history
-          path: ../data/rss_updates.json
-          retention-days: 7
+    # 5. Download history (fail silently)
+    - name: Download history artifact
+      continue-on-error: true
+      uses: actions/download-artifact@v4
+      with:
+        name: rss-history
+        path: ../../../data
 
-      # 7. Create the data directory automatically (avoid errors on first run)
-      - name: Ensure data directory exists
-        run: |
-          mkdir -p ../data
-          if [ ! -f ../data/rss_updates.json ]; then
-            echo '{}' > ../data/rss_updates.json
-          fi
+    # 6. Initialize an empty history file (if missing)
+    - name: Initialize history file
+      run: |
+        if [ ! -f ../../../data/rss_updates.json ]; then
+          echo '{}' > ../../../data/rss_updates.json
+          echo "Initialized an empty history file"
+        else
+          echo "Using the existing history file"
+        fi
+
+    # 4. Install dependencies
+    - name: Sync dependencies
+      run: |
+        uv sync
+
+# 8. Run the main program
+    - name: Run RSS Bot
+      env:
+        RSS_URL: ${{ secrets.RSS_URL }}
+        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
+      run: |
+        python -m src.main
+
+    # 9. Upload the updated history file
+    - name: Upload history artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: rss-history
+        path: ../../../data/rss_updates.json
+        retention-days: 7
+        overwrite: true
