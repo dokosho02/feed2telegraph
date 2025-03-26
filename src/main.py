@@ -122,6 +122,8 @@ class RSS2Telegram:
         """Generate the Telegraph page"""
         try:
             content = f"<h1>{entry.get('title', 'Untitled')}</h1>"
+            # add the original link
+            content += f'<p><a href="{entry.get("link", "")}">🔗 Link</a></p>'
 
             # support different RSS formats
             if entry.get("content"):
@@ -129,8 +131,6 @@ class RSS2Telegram:
             elif entry.get("description"):
                 content += entry["description"]
 
-            # add the original link
-            content += f'<p><a href="{entry.get("link", "")}">🔗 Link</a></p>'
 
             response = self.telegraph.post(
                 title=entry.get("title", "RSS content")[:128],  # title length limit
@@ -146,9 +146,8 @@ class RSS2Telegram:
         """Send a message to the Telegram channel"""
         try:
             message = (
-                f"<b>{title}</b>\n\n"
-                f"📖 <a href='{telegraph_url}'>Instant View</a>\n"
-                f"🔗 <a href='{link}'>Link</a>"
+                f"<b>{title}</b>\n"
+                f"🔗 <a href='{link}'>Link</a>\t\t📖 <a href='{telegraph_url}'>Instant View</a>"
             )
 
             await self.bot.send_message(
