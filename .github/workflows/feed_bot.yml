@@ -29,13 +29,16 @@ jobs:
           echo "Data directory created: $DATA_DIR"
           echo "History file path: $HISTORY_FILE"
 
-      # 3. Download history (fail silently)
+      # download history from a previous run
       - name: Download history artifact
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: dawidd6/action-download-artifact@v3
         with:
           name: rss-history
           path: ${{ env.DATA_DIR }}/
+          workflow: .github/workflows/rss-bot.yml
+          workflow_conclusion: success
+          github_token: ${{ github.token }}
 
       - name: Debug download
         run: |
