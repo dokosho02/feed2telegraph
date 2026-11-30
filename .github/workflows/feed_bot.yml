@@ -5,6 +5,10 @@ on:
         - cron: "50 * * * *"
     workflow_dispatch:
 
+permissions:
+    contents: read
+    actions: read
+
 jobs:
     rss-bot:
         runs-on: ubuntu-latest
@@ -29,7 +33,7 @@ jobs:
                   echo "Data directory created: $DATA_DIR"
                   echo "History file path: $HISTORY_FILE"
 
-            # download history from a previous run
+            # 3. Download history from a previous run
             - name: Download history artifact
               continue-on-error: true
               uses: dawidd6/action-download-artifact@v9
@@ -47,7 +51,6 @@ jobs:
                   [ -f "data/rss_updates.json" ] || \
                     echo "Warning: history file not found (normal on first run)"
 
-            # 4. Initialize the history file
             - name: Initialize history file
               run: |
                   if [ ! -f "$HISTORY_FILE" ]; then
@@ -57,8 +60,28 @@ jobs:
                     echo "Using the existing history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
                   fi
 
-            # 5. Download the binary built by build.yml (build and run are separate)
-            - name: Download prebuilt binary
+            # 4. Binary source priority: Release -> latest build artifact -> build from source
+            - name: Resolve binary from latest Release
+              id: release
+              continue-on-error: true
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -e
+                  mkdir -p release
+                  gh release download --repo "$GITHUB_REPOSITORY" \
+                    --pattern 'feed2telegraph-*-x86_64-unknown-linux-gnu.tar.gz' \
+                    --dir release/ --clobber
+                  tar -xzf release/*.tar.gz -C release/
+                  chmod +x release/feed2telegraph
+                  test -x release/feed2telegraph
+                  echo "BINARY=$PWD/release/feed2telegraph" >> "$GITHUB_ENV"
+                  echo "found=true" >> "$GITHUB_OUTPUT"
+                  echo "Using Release binary: $(basename release/*.tar.gz)"
+                  echo "binary_source=Release ($(basename release/*.tar.gz))" >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Download latest build artifact
+              if: steps.release.outputs.found != 'true'
               continue-on-error: true
               uses: dawidd6/action-download-artifact@v9
               with:
@@ -68,35 +91,37 @@ jobs:
                   github_token: ${{ github.token }}
                   workflow_conclusion: success
 
-            - name: Locate binary
-              id: bin
+            - name: Locate build artifact binary
+              id: artifact
+              if: steps.release.outputs.found != 'true'
               run: |
                   if [ -f "bin/feed2telegraph" ]; then
                     chmod +x bin/feed2telegraph
                     echo "BINARY=$PWD/bin/feed2telegraph" >> "$GITHUB_ENV"
                     echo "found=true" >> "$GITHUB_OUTPUT"
-                    echo "Using the prebuilt binary: $PWD/bin/feed2telegraph"
+                    echo "Using the latest Build artifact"
+                    echo "binary_source=Build artifact" >> "$GITHUB_STEP_SUMMARY"
                   else
                     echo "found=false" >> "$GITHUB_OUTPUT"
-                    echo "No prebuilt artifact found (normal on first run), falling back to a local build"
+                    echo "No Release or build artifact found, building from source"
+                    echo "binary_source=source build (fallback)" >> "$GITHUB_STEP_SUMMARY"
                   fi
 
-            # 6. Fallback path: compile only when no artifact is available
             - name: Install Rust toolchain
-              if: steps.bin.outputs.found == 'false'
+              if: steps.release.outputs.found != 'true' && steps.artifact.outputs.found != 'true'
               uses: dtolnay/rust-toolchain@stable
 
             - name: Cache Rust build
-              if: steps.bin.outputs.found == 'false'
+              if: steps.release.outputs.found != 'true' && steps.artifact.outputs.found != 'true'
               uses: Swatinem/rust-cache@v2
 
             - name: Build (fallback)
-              if: steps.bin.outputs.found == 'false'
+              if: steps.release.outputs.found != 'true' && steps.artifact.outputs.found != 'true'
               run: |
                   cargo build --release --locked
                   echo "BINARY=$PWD/target/release/feed2telegraph" >> "$GITHUB_ENV"
 
-            # 7. Run the main program
+            # 5. Run the main program
             - name: Run RSS Bot
               env:
                   GITHUB_ACTIONS: "true" # mark the CI environment
@@ -111,7 +136,7 @@ jobs:
                   echo "Files after run:"
                   ls -la "$DATA_DIR"
 
-            # 8. Verify and upload the artifact
+            # 6. Verify and upload the artifact
             - name: Verify history file
               run: |
                   if [ ! -f "$HISTORY_FILE" ]; then

@@ -41,8 +41,14 @@ Build and run are separated:
 - `.github/workflows/build.yml` — on every push to `main`, `v*` tag, or manual trigger: run tests + release build,
   produces the `feed2telegraph-binary` artifact (kept for 30 days). On tags it also packages
   `feed2telegraph-<version>-x86_64-unknown-linux-gnu.tar.gz` + sha256 and creates a GitHub Release.
-- `.github/workflows/feed_bot.yml` — runs hourly: download the history artifact -> download the latest binary from `build.yml`
-  runs it directly (no compile) -> publish new entries -> upload the updated history. Only falls back to a local `cargo build` when no artifact is available (first run).
+- `.github/workflows/feed_bot.yml` — runs hourly: download the history artifact -> resolve the binary ->
+  publish new entries -> upload the updated history. Binary source priority:
+
+  1. `feed2telegraph-*-x86_64-unknown-linux-gnu.tar.gz` from the **latest Release** (default path)
+  2. If there is no Release, use the most recent successful `feed2telegraph-binary` artifact from `build.yml`
+  3. If neither exists, build from source with `cargo build --release --locked`
+
+  The source actually used is written to that run's summary.
 
 ## Crates
 
