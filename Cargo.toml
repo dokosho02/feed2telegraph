@@ -1,9 +1,9 @@
 [package]
 name = "feed2telegraph"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "Deliver RSS feed entries to telegra.ph and announce them on a Telegram channel"
-repository = "https://github.com/sho/feed2telegraph"
+repository = "https://github.com/dokosho02/feed2telegraph"
 license = "MIT"
 
 [dependencies]
