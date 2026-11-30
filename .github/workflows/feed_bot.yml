@@ -21,7 +21,7 @@ jobs:
             - name: Checkout repository
               uses: actions/checkout@v4
 
-            # 2. Set absolute path variables (key fix)
+            # 2. Export absolute paths
             - name: Set workspace paths
               id: set_paths
               run: |
@@ -55,9 +55,9 @@ jobs:
               run: |
                   if [ ! -f "$HISTORY_FILE" ]; then
                     echo '{}' > "$HISTORY_FILE"
-                    echo "Initialized an empty history file"
+                    echo "Initialized empty history file"
                   else
-                    echo "Using the existing history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
+                    echo "Using existing history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
                   fi
 
             # 4. Binary source priority: Release -> latest build artifact -> build from source
@@ -99,7 +99,7 @@ jobs:
                     chmod +x bin/feed2telegraph
                     echo "BINARY=$PWD/bin/feed2telegraph" >> "$GITHUB_ENV"
                     echo "found=true" >> "$GITHUB_OUTPUT"
-                    echo "Using the latest Build artifact"
+                    echo "Using latest Build artifact"
                     echo "binary_source=Build artifact" >> "$GITHUB_STEP_SUMMARY"
                   else
                     echo "found=false" >> "$GITHUB_OUTPUT"
@@ -121,7 +121,7 @@ jobs:
                   cargo build --release --locked
                   echo "BINARY=$PWD/target/release/feed2telegraph" >> "$GITHUB_ENV"
 
-            # 5. Run the main program
+            # 5. Run the bot
             - name: Run RSS Bot
               env:
                   GITHUB_ACTIONS: "true" # mark the CI environment
@@ -130,7 +130,7 @@ jobs:
                   TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
                   TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
               run: |
-                  echo "Using history file path: $HISTORY_FILE_PATH"
+                  echo "History file path: $HISTORY_FILE_PATH"
                   echo "Binary: $BINARY"
                   "$BINARY"
                   echo "Files after run:"
@@ -143,7 +143,7 @@ jobs:
                     echo "::error::History file was not created!"
                     exit 1
                   fi
-                  echo "Uploading the history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
+                  echo "Uploading history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
                   ls -la data/
               shell: bash
 

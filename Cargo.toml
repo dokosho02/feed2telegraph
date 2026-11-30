@@ -16,7 +16,7 @@ reqwest = { version = "0.12", default-features = false, features = [
     "rustls-tls",
 ] }
 feed-rs = "2"
-# telegra.ph API + HTML → Telegraph node conversion
+# telegra.ph API + HTML to Telegraph node conversion
 telegraph-rs = { version = "0.7", default-features = false, features = [
     "html",
     "rustls",

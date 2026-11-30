@@ -6,8 +6,9 @@ on a Telegram channel. Runs hourly on GitHub Actions.
 Rewritten from Python to Rust (single static-ish binary, no interpreter / venv
 / dependency sync on every run).
 
-> The early exploration code (`large/`: Kotlin, early Rust/OPML experiments, Python prototype) has been removed from `main`.
-> The full archive lives in the `archive/large` branch and the `archive/large-2026-11-30` tag.
+> The early exploration code (`large/`: Kotlin, early Rust/OPML experiments,
+> Python prototype) has been removed from `main`. The full archive lives in the
+> `archive/large` branch and the `archive/large-2026-11-30` tag.
 > Restore it with `git checkout archive/large -- large/`.
 
 ## Features
@@ -42,15 +43,18 @@ HISTORY_FILE_PATH=data/rss_updates.json   # optional, this is the default
 
 Build and run are separated:
 
-- `.github/workflows/build.yml` — on every push to `main`, `v*` tag, or manual trigger: run tests + release build,
-  produces the `feed2telegraph-binary` artifact (kept for 30 days). On tags it also packages
-  `feed2telegraph-<version>-x86_64-unknown-linux-gnu.tar.gz` + sha256 and creates a GitHub Release.
-- `.github/workflows/feed_bot.yml` — runs hourly: download the history artifact -> resolve the binary ->
-  publish new entries -> upload the updated history. Binary source priority:
+- `.github/workflows/build.yml` — on every push to `main`, `v*` tag, or manual
+  trigger: run tests + release build, then upload the `feed2telegraph-binary`
+  artifact (kept for 30 days). On tags it also packages
+  `feed2telegraph-<version>-x86_64-unknown-linux-gnu.tar.gz` + sha256 and
+  creates a GitHub Release.
+- `.github/workflows/feed_bot.yml` — runs hourly: download the history artifact
+  → resolve the binary → publish new entries → upload the updated history.
+  Binary source priority:
 
-  1. `feed2telegraph-*-x86_64-unknown-linux-gnu.tar.gz` from the **latest Release** (default path)
-  2. If there is no Release, use the most recent successful `feed2telegraph-binary` artifact from `build.yml`
-  3. If neither exists, build from source with `cargo build --release --locked`
+  1. `feed2telegraph-*-x86_64-unknown-linux-gnu.tar.gz` from the **latest Release** (default)
+  2. if no Release exists, the most recent successful `feed2telegraph-binary` artifact from `build.yml`
+  3. if neither exists, build from source with `cargo build --release --locked`
 
   The source actually used is written to that run's summary.
 
