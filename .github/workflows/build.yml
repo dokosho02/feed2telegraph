@@ -1,7 +1,11 @@
-name: Build & Release
+name: Build
 
+# Build and run are separate: this workflow only produces the binary.
+# feed_bot.yml downloads the latest artifact from here and runs it directly.
 on:
     push:
+        branches:
+            - main
         tags:
             - "v*"
     workflow_dispatch:
@@ -36,15 +40,24 @@ jobs:
               run: |
                   VERSION="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
                   ASSET="feed2telegraph-${VERSION}-x86_64-unknown-linux-gnu"
+                  echo "ASSET=${ASSET}" >> "$GITHUB_ENV"
                   STAGE="$(mktemp -d)"
                   cp target/release/feed2telegraph "$STAGE/"
                   cp README.md .env.example "$STAGE/"
                   tar -czf "${ASSET}.tar.gz" -C "$STAGE" .
                   sha256sum "${ASSET}.tar.gz" > "${ASSET}.sha256"
-                  echo "ASSET=${ASSET}" >> "$GITHUB_ENV"
                   ls -lh "${ASSET}".*
 
-            - name: Upload artifact
+            # feed_bot.yml runs this artifact directly
+            - name: Upload binary artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: feed2telegraph-binary
+                  path: target/release/feed2telegraph
+                  if-no-files-found: error
+                  retention-days: 30
+
+            - name: Upload package artifact
               if: github.event_name == 'workflow_dispatch'
               uses: actions/upload-artifact@v4
               with:

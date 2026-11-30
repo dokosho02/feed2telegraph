@@ -57,16 +57,44 @@ jobs:
                     echo "Using the existing history file (size: $(wc -c < "$HISTORY_FILE") bytes)"
                   fi
 
-            # 5. Rust toolchain
+            # 5. Download the binary built by build.yml (build and run are separate)
+            - name: Download prebuilt binary
+              continue-on-error: true
+              uses: dawidd6/action-download-artifact@v9
+              with:
+                  name: feed2telegraph-binary
+                  path: bin/
+                  workflow: build.yml
+                  github_token: ${{ github.token }}
+                  workflow_conclusion: success
+
+            - name: Locate binary
+              id: bin
+              run: |
+                  if [ -f "bin/feed2telegraph" ]; then
+                    chmod +x bin/feed2telegraph
+                    echo "BINARY=$PWD/bin/feed2telegraph" >> "$GITHUB_ENV"
+                    echo "found=true" >> "$GITHUB_OUTPUT"
+                    echo "Using the prebuilt binary: $PWD/bin/feed2telegraph"
+                  else
+                    echo "found=false" >> "$GITHUB_OUTPUT"
+                    echo "No prebuilt artifact found (normal on first run), falling back to a local build"
+                  fi
+
+            # 6. Fallback path: compile only when no artifact is available
             - name: Install Rust toolchain
+              if: steps.bin.outputs.found == 'false'
               uses: dtolnay/rust-toolchain@stable
 
             - name: Cache Rust build
+              if: steps.bin.outputs.found == 'false'
               uses: Swatinem/rust-cache@v2
 
-            # 6. Build
-            - name: Build
-              run: cargo build --release --locked
+            - name: Build (fallback)
+              if: steps.bin.outputs.found == 'false'
+              run: |
+                  cargo build --release --locked
+                  echo "BINARY=$PWD/target/release/feed2telegraph" >> "$GITHUB_ENV"
 
             # 7. Run the main program
             - name: Run RSS Bot
@@ -78,7 +106,8 @@ jobs:
                   TELEGRAM_CHANNEL: ${{ secrets.TELEGRAM_CHANNEL }}
               run: |
                   echo "Using history file path: $HISTORY_FILE_PATH"
-                  ./target/release/feed2telegraph
+                  echo "Binary: $BINARY"
+                  "$BINARY"
                   echo "Files after run:"
                   ls -la "$DATA_DIR"
 

@@ -36,11 +36,13 @@ HISTORY_FILE_PATH=data/rss_updates.json   # optional, this is the default
 
 ## GitHub Actions
 
-- `.github/workflows/feed_bot.yml` — hourly run: downloads the history artifact,
-  builds the binary, publishes new entries, uploads the updated history.
-- `.github/workflows/release.yml` — on a `v*` tag: tests, builds a
-  `feed2telegraph-<version>-x86_64-unknown-linux-gnu.tar.gz` and attaches it
-  (plus a sha256) to a GitHub Release. Manual runs keep the package as an artifact.
+Build and run are separated:
+
+- `.github/workflows/build.yml` — on every push to `main`, `v*` tag, or manual trigger: run tests + release build,
+  produces the `feed2telegraph-binary` artifact (kept for 30 days). On tags it also packages
+  `feed2telegraph-<version>-x86_64-unknown-linux-gnu.tar.gz` + sha256 and creates a GitHub Release.
+- `.github/workflows/feed_bot.yml` — runs hourly: download the history artifact -> download the latest binary from `build.yml`
+  runs it directly (no compile) -> publish new entries -> upload the updated history. Only falls back to a local `cargo build` when no artifact is available (first run).
 
 ## Crates
 
