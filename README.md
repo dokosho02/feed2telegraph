@@ -6,6 +6,10 @@ on a Telegram channel. Runs hourly on GitHub Actions.
 Rewritten from Python to Rust (single static-ish binary, no interpreter / venv
 / dependency sync on every run).
 
+> The early exploration code (`large/`: Kotlin, early Rust/OPML experiments, Python prototype) has been removed from `main`.
+> The full archive lives in the `archive/large` branch and the `archive/large-2026-11-30` tag.
+> Restore it with `git checkout archive/large -- large/`.
+
 ## Features
 
 - [x] RSS / Atom feed → Telegraph page (via [`telegraph-rs`](https://crates.io/crates/telegraph-rs))
